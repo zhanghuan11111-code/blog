@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#222" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#222" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 8.1.2">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/blog/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/blog/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/blog/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/blog/images/logo.svg" color="#222">
+
+<link rel="stylesheet" href="/blog/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" integrity="sha256-4Lad8m4ZWW1Lgb9+sMVLYEfnIh7BjV1NQMEe79Pviks=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.1.1/animate.min.css" integrity="sha256-PR7ttpcvz8qrF57fur/yAx1qXMFJeJFiA6pSzWi0OIE=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pace/1.2.4/themes/green/pace-theme-center-atom.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pace/1.2.4/pace.min.js" integrity="sha256-gqd7YTjg/BtfqWSwsJOvndl0Bxc8gFImLEkXQT8+qj0=" crossorigin="anonymous" defer></script>
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"zhanghuan11111-code.github.io","root":"/blog/","images":"/blog/images","scheme":"Gemini","darkmode":true,"version":"8.29.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"default","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":true,"style":null},"fold":{"enable":false,"height":500},"language":true},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"pangu":true,"comments":{"style":"tabs","active":"livere","storage":true,"lazyload":false,"nav":null,"activeClass":"livere"},"stickytabs":false,"motion":{"enable":true,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"},"path":"/blog/search.json","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false}}</script><script src="/blog/js/config.js" defer></script>
+
+    <meta name="description" content="用 Verilog 实现一个占空比可调的 PWM 模块，50MHz 时钟下输出 1kHz PWM，占空比 0~100% 可调。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="FPGA当中PWM写法">
+<meta property="og:url" content="https://zhanghuan11111-code.github.io/blog/2026/12/20/FPGA%E5%BD%93%E4%B8%ADPWM%E5%86%99%E6%B3%95/index.html">
+<meta property="og:site_name" content="张欢个人博客">
+<meta property="og:description" content="用 Verilog 实现一个占空比可调的 PWM 模块，50MHz 时钟下输出 1kHz PWM，占空比 0~100% 可调。">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-19T16:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-20T10:50:15.579Z">
+<meta property="article:author" content="张欢">
+<meta property="article:tag" content="FPGA">
+<meta property="article:tag" content="PWM">
+<meta property="article:tag" content="Verilog">
+<meta name="twitter:card" content="summary">
+
+
+<link rel="canonical" href="https://zhanghuan11111-code.github.io/blog/2026/12/20/FPGA%E5%BD%93%E4%B8%ADPWM%E5%86%99%E6%B3%95/">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://zhanghuan11111-code.github.io/blog/2026/12/20/FPGA%E5%BD%93%E4%B8%ADPWM%E5%86%99%E6%B3%95/","path":"2026/12/20/FPGA当中PWM写法/","title":"FPGA当中PWM写法"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>FPGA当中PWM写法 | 张欢个人博客</title>
+  
+
+
+
+
+
+
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pangu/7.2.1/pangu.umd.js" integrity="sha256-kRsxecBnwG6mULFPe2E6UKnNm8XfDOuDwCOprjLZuX8=" crossorigin="anonymous" defer></script>
+<script src="/blog/js/utils.js" defer></script><script src="/blog/js/motion.js" defer></script><script src="/blog/js/sidebar.js" defer></script><script src="/blog/js/next-boot.js" defer></script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.5.0/search.js" integrity="sha256-xFC6PJ82SL9b3WkGjFavNiA9gm5z6UBxWPiu4CYjptg=" crossorigin="anonymous" defer></script>
+<script src="/blog/js/third-party/search/local-search.js" defer></script>
+
+
+
+
+
+  <script src="/blog/js/third-party/pace.js" defer></script>
+
+  <script src="/blog/js/third-party/addtoany.js" defer></script>
+
+  
+  <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+
+
+
+
+
+  <noscript>
+    <link rel="stylesheet" href="/blog/css/noscript.css">
+  </noscript>
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-search popup-trigger" aria-label="搜索" role="button">
+      <i class="fa fa-search fa-fw fa-lg"></i>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/blog/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">张欢个人博客</p>
+      <i class="logo-line"></i>
+    </a>
+  </div>
+
+  <div class="site-nav-toggle" aria-label="切换导航栏" role="button">
+      <i class="fa fa-ellipsis fa-fw fa-lg"></i>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/blog/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a></li><li class="menu-item menu-item-about"><a href="/blog/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a></li><li class="menu-item menu-item-tags"><a href="/blog/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a></li><li class="menu-item menu-item-categories"><a href="/blog/categories/" rel="section"><i class="fa fa-layer-group fa-fw"></i>分类</a></li><li class="menu-item menu-item-archives"><a href="/blog/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a></li><li class="menu-item menu-item-booklist"><a href="/blog/booklist/" rel="section"><i class="fa fa-book fa-fw"></i>书单</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  
+  <template id="search-popup-template"><div class="search-pop-overlay">
+    <div class="popup search-popup">
+      <div class="search-header">
+        <span class="search-icon">
+          <i class="fa fa-search"></i>
+        </span>
+        <div class="search-input-container">
+          <input autocomplete="off" autocapitalize="off" maxlength="80"
+                placeholder="搜索..." spellcheck="false"
+                type="search" class="search-input">
+        </div>
+        <span class="popup-btn-close" role="button">
+          <i class="fa fa-times-circle"></i>
+        </span>
+      </div>
+      <div class="search-result-container">
+        <div class="search-result-icon">
+          <i class="fa fa-spinner fa-pulse fa-5x"></i>
+        </div>
+      </div>
+    </div>
+  </div></template>
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-overview-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="张欢"
+      src="/blog/images/mortis.gif">
+  <p class="site-author-name" itemprop="name">张欢</p>
+  <div class="site-description" itemprop="description">人生何处不青山</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/blog/archives/">
+          <span class="site-state-item-count">5</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/blog/categories/">
+        <span class="site-state-item-count">4</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/blog/tags/">
+        <span class="site-state-item-count">10</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author animated">
+      <span class="links-of-author-item">
+        <a href="https://github.com/zhanghuan11111" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;zhanghuan11111" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="https://space.bilibili.com/385255119" title="Bilibili → https:&#x2F;&#x2F;space.bilibili.com&#x2F;385255119" rel="noopener me" target="_blank"><i class="fab fa-bilibili fa-fw"></i>Bilibili</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="https://user.qzone.qq.com/1686836758" title="QQ → https:&#x2F;&#x2F;user.qzone.qq.com&#x2F;1686836758" rel="noopener me" target="_blank"><i class="fab fa-qq fa-fw"></i>QQ</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="mailto:19556391483@163.com" title="E-Mail → mailto:19556391483@163.com" rel="noopener me" target="_blank"><i class="fa fa-envelope fa-fw"></i>E-Mail</a>
+      </span>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+    <div class="sidebar-inner sidebar-blogroll">
+      <div class="links-of-blogroll animated">
+        <div class="links-of-blogroll-title"><i class="fa fa-globe fa-fw"></i>
+          友情链接
+        </div>
+        <ul class="links-of-blogroll-list">
+            <li class="links-of-blogroll-item">
+              <a href="https://github.com/ymlyyy" title="https:&#x2F;&#x2F;github.com&#x2F;ymlyyy" rel="noopener" target="_blank">yemulin</a>
+            </li>
+            <li class="links-of-blogroll-item">
+              <a href="https://ustcer.netlify.app/" title="https:&#x2F;&#x2F;ustcer.netlify.app&#x2F;" rel="noopener" target="_blank">ustcer</a>
+            </li>
+            <li class="links-of-blogroll-item">
+              <a href="https://actorjing.github.io/" title="https:&#x2F;&#x2F;actorjing.github.io&#x2F;" rel="noopener" target="_blank">wu jing</a>
+            </li>
+        </ul>
+      </div>
+    </div>
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://zhanghuan11111-code.github.io/blog/2026/12/20/FPGA%E5%BD%93%E4%B8%ADPWM%E5%86%99%E6%B3%95/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/blog/images/mortis.gif">
+      <meta itemprop="name" content="张欢">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="张欢个人博客">
+      <meta itemprop="description" content="人生何处不青山">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="FPGA当中PWM写法 | 张欢个人博客">
+      <meta itemprop="description" content="用 Verilog 实现一个占空比可调的 PWM 模块，50MHz 时钟下输出 1kHz PWM，占空比 0~100% 可调。">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          FPGA当中PWM写法
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+      
+
+      <time title="创建时间：2026-12-20 00:00:00 / 修改时间：18:50:15" itemprop="dateCreated datePublished" datetime="2026-12-20T00:00:00+08:00">2026-12-20</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/blog/categories/FPGA/" itemprop="url" rel="index"><span itemprop="name">FPGA</span></a>
+        </span>
+    </span>
+
+  
+    <span class="post-meta-item" title="阅读次数" id="busuanzi_container_page_pv">
+      <span class="post-meta-item-icon">
+        <i class="far fa-eye"></i>
+      </span>
+      <span class="post-meta-item-text">阅读次数：</span>
+      <span id="busuanzi_value_page_pv"></span>
+    </span>
+    <span class="post-meta-break"></span>
+    <span class="post-meta-item" title="本文字数">
+      <span class="post-meta-item-icon">
+        <i class="far fa-file-lines"></i>
+      </span>
+      <span class="post-meta-item-text">本文字数：</span>
+      <span>3.4k</span>
+    </span>
+    <span class="post-meta-item" title="阅读时长">
+      <span class="post-meta-item-icon">
+        <i class="far fa-clock"></i>
+      </span>
+      <span class="post-meta-item-text">阅读时长 &asymp;</span>
+      <span>3 分钟</span>
+    </span>
+</div>
+
+            <div class="post-description">用 Verilog 实现一个占空比可调的 PWM 模块，50MHz 时钟下输出 1kHz PWM，占空比 0~100% 可调。</div>
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><p>PWM（脉冲宽度调制）就是让输出在一个周期内高电平占一定比例，从而控制等效电压或功率。在 FPGA 里用计数器就能很直观地实现。</p>
+<p>下面这个模块把 1 个 PWM 周期切成 100 份，<code>duty_pct</code> 填几，高电平就占几份，所以占空比直接按百分比给。</p>
+<span id="more"></span>
+
+<h2 id="设计思路"><a href="#设计思路" class="headerlink" title="设计思路"></a>设计思路</h2><p>以 50MHz 时钟、目标 1kHz PWM 为例：</p>
+<ul>
+<li>1kHz 的周期是 1ms，对应 <code>50MHz × 1ms = 50_000</code> 个时钟</li>
+<li>把 1 个周期切成 100 份（每份 1%），每份就是 <code>50_000 / 100 = 500</code> 个时钟</li>
+<li><code>sub_cnt</code> 负责数满 1 份（500 拍），<code>pct_cnt</code> 在 0~99 循环代表当前在第几份</li>
+<li>当 <code>pct_cnt &lt; duty_pct</code> 时输出高电平，否则输出低电平</li>
+</ul>
+<h2 id="完整代码"><a href="#完整代码" class="headerlink" title="完整代码"></a>完整代码</h2><figure class="highlight verilog"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">module</span> pwm_pct #(</span><br><span class="line">    <span class="comment">// 例如 50MHz 时钟下想输出 1kHz (周期 1ms) 的 PWM：</span></span><br><span class="line">    <span class="comment">// 1ms = 50_000 拍，切成 100 份，每份 TICK_1PCT = 500 拍</span></span><br><span class="line">    <span class="keyword">parameter</span> TICK_1PCT = <span class="number">16&#x27;d500</span></span><br><span class="line">)</span><br><span class="line">(</span><br><span class="line">    <span class="keyword">input</span>            sys_clk,    <span class="comment">// 50MHz 系统时钟</span></span><br><span class="line">    <span class="keyword">input</span>            sys_rst_n,  <span class="comment">// 复位，低有效</span></span><br><span class="line">    <span class="keyword">input</span>      [<span class="number">6</span>:<span class="number">0</span>] duty_pct,   <span class="comment">// 占空比百分比：0 ~ 100（填 30 就是 30%）</span></span><br><span class="line">    <span class="keyword">output</span> <span class="keyword">reg</span>       pwm_out     <span class="comment">// PWM 输出</span></span><br><span class="line">);</span><br><span class="line"></span><br><span class="line"><span class="keyword">reg</span> [<span class="number">15</span>:<span class="number">0</span>] sub_cnt;              <span class="comment">// 计满 1% 周期的计数器</span></span><br><span class="line"><span class="keyword">reg</span> [<span class="number">6</span>:<span class="number">0</span>]  pct_cnt;              <span class="comment">// 0 ~ 99 循环，代表当前处于周期的第几个 1%</span></span><br><span class="line"></span><br><span class="line"><span class="comment">// 1. 每 1% 周期计满一次</span></span><br><span class="line"><span class="keyword">always</span> @(<span class="keyword">posedge</span> sys_clk <span class="keyword">or</span> <span class="keyword">negedge</span> sys_rst_n) <span class="keyword">begin</span></span><br><span class="line">    <span class="keyword">if</span> (!sys_rst_n)</span><br><span class="line">        sub_cnt &lt;= <span class="number">16&#x27;d0</span>;</span><br><span class="line">    <span class="keyword">else</span> <span class="keyword">if</span> (sub_cnt == TICK_1PCT - <span class="number">16&#x27;d1</span>)</span><br><span class="line">        sub_cnt &lt;= <span class="number">16&#x27;d0</span>;</span><br><span class="line">    <span class="keyword">else</span></span><br><span class="line">        sub_cnt &lt;= sub_cnt + <span class="number">16&#x27;d1</span>;</span><br><span class="line"><span class="keyword">end</span></span><br><span class="line"></span><br><span class="line"><span class="comment">// 2. 0 ~ 99 循环计数（完整 100 份 = 1 个 PWM 周期）</span></span><br><span class="line"><span class="keyword">always</span> @(<span class="keyword">posedge</span> sys_clk <span class="keyword">or</span> <span class="keyword">negedge</span> sys_rst_n) <span class="keyword">begin</span></span><br><span class="line">    <span class="keyword">if</span> (!sys_rst_n)</span><br><span class="line">        pct_cnt &lt;= <span class="number">7&#x27;d0</span>;</span><br><span class="line">    <span class="keyword">else</span> <span class="keyword">if</span> (sub_cnt == TICK_1PCT - <span class="number">16&#x27;d1</span>) <span class="keyword">begin</span></span><br><span class="line">        <span class="keyword">if</span> (pct_cnt == <span class="number">7&#x27;d99</span>)</span><br><span class="line">            pct_cnt &lt;= <span class="number">7&#x27;d0</span>;</span><br><span class="line">        <span class="keyword">else</span></span><br><span class="line">            pct_cnt &lt;= pct_cnt + <span class="number">7&#x27;d1</span>;</span><br><span class="line">    <span class="keyword">end</span></span><br><span class="line"><span class="keyword">end</span></span><br><span class="line"></span><br><span class="line"><span class="comment">// 3. 比较输出：duty_pct=0 全低，duty_pct=100 全高，duty_pct=30 为 30%</span></span><br><span class="line"><span class="keyword">always</span> @(<span class="keyword">posedge</span> sys_clk <span class="keyword">or</span> <span class="keyword">negedge</span> sys_rst_n) <span class="keyword">begin</span></span><br><span class="line">    <span class="keyword">if</span> (!sys_rst_n)</span><br><span class="line">        pwm_out &lt;= <span class="number">1&#x27;b0</span>;</span><br><span class="line">    <span class="keyword">else</span></span><br><span class="line">        pwm_out &lt;= (pct_cnt &lt; duty_pct) ? <span class="number">1&#x27;b1</span> : <span class="number">1&#x27;b0</span>;</span><br><span class="line"><span class="keyword">end</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">endmodule</span></span><br></pre></td></tr></table></figure>
+
+<h2 id="关键点解析"><a href="#关键点解析" class="headerlink" title="关键点解析"></a>关键点解析</h2><h3 id="1-两级计数器"><a href="#1-两级计数器" class="headerlink" title="1. 两级计数器"></a>1. 两级计数器</h3><table>
+<thead>
+<tr>
+<th>计数器</th>
+<th>位宽</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>sub_cnt</code></td>
+<td>16 位</td>
+<td>数满 1% 的时长（500 拍）</td>
+</tr>
+<tr>
+<td><code>pct_cnt</code></td>
+<td>7 位</td>
+<td>在 0~99 之间循环，表示第几份</td>
+</tr>
+</tbody></table>
+<p><code>sub_cnt</code> 数到 <code>TICK_1PCT - 1</code> 时归零，并让 <code>pct_cnt</code> 加 1；<code>pct_cnt</code> 到 99 后归零，正好构成完整的 100 份。</p>
+<h3 id="2-占空比比较"><a href="#2-占空比比较" class="headerlink" title="2. 占空比比较"></a>2. 占空比比较</h3><figure class="highlight verilog"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">pwm_out &lt;= (pct_cnt &lt; duty_pct) ? <span class="number">1&#x27;b1</span> : <span class="number">1&#x27;b0</span>;</span><br></pre></td></tr></table></figure>
+
+<ul>
+<li><code>duty_pct = 30</code> → <code>pct_cnt</code> 为 0<del>29 时输出高，30</del>99 时输出低 → 30% 占空比</li>
+<li><code>duty_pct = 0</code> → 永远不小于，输出恒低</li>
+<li><code>duty_pct = 100</code> → <code>pct_cnt</code> 最大 99，永远小于 100，输出恒高</li>
+</ul>
+<p>边界情况天然正确，不用额外处理。</p>
+<h3 id="3-频率与参数的关系"><a href="#3-频率与参数的关系" class="headerlink" title="3. 频率与参数的关系"></a>3. 频率与参数的关系</h3><p>PWM 频率为：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">f_pwm = f_clk / (100 × TICK_1PCT)</span><br></pre></td></tr></table></figure>
+
+<p>50MHz 下 <code>TICK_1PCT = 500</code> → <code>50_000_000 / 50_000 = 1kHz</code>。</p>
+<p>想改成别的频率，只改 <code>TICK_1PCT</code> 即可，例如：</p>
+<ul>
+<li>2kHz → <code>TICK_1PCT = 250</code></li>
+<li>500Hz → <code>TICK_1PCT = 1000</code></li>
+</ul>
+<p>注意 <code>sub_cnt</code> 是 16 位，<code>TICK_1PCT</code> 最大不要超过 65535；需要更大计数范围时把 <code>sub_cnt</code> 位宽加宽即可。</p>
+<h2 id="例化使用"><a href="#例化使用" class="headerlink" title="例化使用"></a>例化使用</h2><p>写法一（百分比版）：</p>
+<figure class="highlight verilog"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 如果用写法一（百分比版）：</span></span><br><span class="line">pwm_pct #(</span><br><span class="line">    <span class="variable">.TICK_1PCT</span> (<span class="number">16&#x27;d500</span>)      <span class="comment">// 50MHz -&gt; 1kHz</span></span><br><span class="line">) u_pwm (</span><br><span class="line">    <span class="variable">.sys_clk</span>   (sys_clk),</span><br><span class="line">    <span class="variable">.sys_rst_n</span> (sys_rst_n),</span><br><span class="line">    <span class="variable">.duty_pct</span>  (<span class="number">7&#x27;d25</span>),       <span class="comment">// 直接写 25 就是 25% 占空比！</span></span><br><span class="line">    <span class="variable">.pwm_out</span>   (led)</span><br><span class="line">);</span><br></pre></td></tr></table></figure>
+
+<p><code>duty_pct</code> 直接填百分比，<code>7&#39;d25</code> 就是 25%，<code>7&#39;d0</code> 全低，<code>7&#39;d100</code> 全高。</p>
+<h2 id="仿真激励（Testbench）"><a href="#仿真激励（Testbench）" class="headerlink" title="仿真激励（Testbench）"></a>仿真激励（Testbench）</h2><figure class="highlight verilog"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">`<span class="keyword">timescale</span> 1ns / 1ns</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">module</span> pwm_pct_tb;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">reg</span>        sys_clk;</span><br><span class="line">    <span class="keyword">reg</span>        sys_rst_n;</span><br><span class="line">    <span class="keyword">reg</span>  [<span class="number">6</span>:<span class="number">0</span>] duty_pct;</span><br><span class="line">    <span class="keyword">wire</span>       pwm_out;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 仿真时把每 1% 的拍数改小，加快仿真速度。</span></span><br><span class="line">    <span class="comment">// 真实板子上用 TICK_1PCT = 500（1kHz），这里用 10，</span></span><br><span class="line">    <span class="comment">// 一个 PWM 周期 = 100 × 10 = 1000 拍 = 20us，方便观察。</span></span><br><span class="line">    <span class="keyword">localparam</span> SIM_TICK_1PCT = <span class="number">16&#x27;d10</span>;</span><br><span class="line"></span><br><span class="line">    pwm_pct #(</span><br><span class="line">        <span class="variable">.TICK_1PCT</span> (SIM_TICK_1PCT)</span><br><span class="line">    ) u_pwm (</span><br><span class="line">        <span class="variable">.sys_clk</span>   (sys_clk),</span><br><span class="line">        <span class="variable">.sys_rst_n</span> (sys_rst_n),</span><br><span class="line">        <span class="variable">.duty_pct</span>  (duty_pct),</span><br><span class="line">        <span class="variable">.pwm_out</span>   (pwm_out)</span><br><span class="line">    );</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 50MHz 时钟：周期 20ns，半周期 10ns</span></span><br><span class="line">    <span class="keyword">initial</span> <span class="keyword">begin</span></span><br><span class="line">        sys_clk = <span class="number">1&#x27;b0</span>;</span><br><span class="line">        <span class="keyword">forever</span> #<span class="number">10</span> sys_clk = ~sys_clk;</span><br><span class="line">    <span class="keyword">end</span></span><br><span class="line"></span><br><span class="line">    <span class="comment">// 复位并依次测试不同占空比</span></span><br><span class="line">    <span class="keyword">initial</span> <span class="keyword">begin</span></span><br><span class="line">        sys_rst_n = <span class="number">1&#x27;b0</span>;</span><br><span class="line">        duty_pct  = <span class="number">7&#x27;d0</span>;</span><br><span class="line">        #<span class="number">200</span>;                        <span class="comment">// 保持复位 200ns</span></span><br><span class="line">        sys_rst_n = <span class="number">1&#x27;b1</span>;</span><br><span class="line"></span><br><span class="line">        <span class="comment">// 测试 25%</span></span><br><span class="line">        duty_pct = <span class="number">7&#x27;d25</span>;</span><br><span class="line">        #<span class="number">40000</span>;                      <span class="comment">// 观察 2 个完整 PWM 周期（2 × 20us）</span></span><br><span class="line"></span><br><span class="line">        <span class="comment">// 测试 0%（应恒为低）</span></span><br><span class="line">        duty_pct = <span class="number">7&#x27;d0</span>;</span><br><span class="line">        #<span class="number">20000</span>;                      <span class="comment">// 观察 1 个 PWM 周期</span></span><br><span class="line"></span><br><span class="line">        <span class="comment">// 测试 100%（应恒为高）</span></span><br><span class="line">        duty_pct = <span class="number">7&#x27;d100</span>;</span><br><span class="line">        #<span class="number">20000</span>;                      <span class="comment">// 观察 1 个 PWM 周期</span></span><br><span class="line"></span><br><span class="line">        <span class="built_in">$display</span>(<span class="string">&quot;SIMULATION FINISHED at %0t&quot;</span>, <span class="built_in">$time</span>);</span><br><span class="line">        <span class="built_in">$finish</span>;</span><br><span class="line">    <span class="keyword">end</span></span><br><span class="line"></span><br><span class="line">    <span class="comment">// 监视输出变化</span></span><br><span class="line">    <span class="keyword">initial</span> <span class="keyword">begin</span></span><br><span class="line">        <span class="built_in">$monitor</span>(<span class="string">&quot;time = %0t ns | duty_pct = %0d | pwm_out = %b&quot;</span>,</span><br><span class="line">                 <span class="built_in">$time</span>, duty_pct, pwm_out);</span><br><span class="line">    <span class="keyword">end</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">endmodule</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="仿真要点"><a href="#仿真要点" class="headerlink" title="仿真要点"></a>仿真要点</h3><ul>
+<li><strong>参数覆盖</strong>：例化时用 <code>#(.TICK_1PCT(SIM_TICK_1PCT))</code> 把 500 改成 10，一个 PWM 周期从 1ms 缩到 20us，仿真更快，而且<strong>不影响 RTL 文件</strong>，板子上仍然是 1kHz。</li>
+<li><strong>测试顺序</strong>：先复位，再依次给 <code>25</code>、<code>0</code>、<code>100</code>，分别验证正常占空比、全低、全高三种情况。</li>
+<li><strong>预期波形</strong>：<code>duty_pct = 25</code> 时，<code>pwm_out</code> 每个周期前 25% 时间为高、后 75% 为低；<code>0</code> 时一直低；<code>100</code> 时一直高。</li>
+<li><strong>看波形</strong>：ModelSim 用 <code>add wave -r /*</code>；Icarus Verilog 可在 <code>initial</code> 里加 <code>$dumpfile(&quot;wave.vcd&quot;); $dumpvars(0, pwm_pct_tb);</code>。</li>
+</ul>
+<h2 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h2><ul>
+<li>用两级计数器把 PWM 周期切成 100 份，占空比直接按百分比输入</li>
+<li>输出用寄存器打一拍，避免组合逻辑毛刺</li>
+<li>改频率只改 <code>TICK_1PCT</code>，改占空比只改 <code>duty_pct</code> 输入</li>
+</ul>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+          
+
+<div class="post-copyright">
+<ul>
+  <li class="post-copyright-author">
+      <strong>本文作者： </strong>张欢
+  </li>
+  <li class="post-copyright-link">
+      <strong>本文链接：</strong>
+      <a href="https://zhanghuan11111-code.github.io/blog/2026/12/20/FPGA%E5%BD%93%E4%B8%ADPWM%E5%86%99%E6%B3%95/" title="FPGA当中PWM写法">https://zhanghuan11111-code.github.io/blog/2026/12/20/FPGA当中PWM写法/</a>
+  </li>
+  <li class="post-copyright-license">
+      <strong>版权声明： </strong>本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="noopener" target="_blank"><i class="fab fa-fw fa-creative-commons"></i>BY-NC-SA</a> 许可协议。转载请注明出处！
+  </li>
+</ul>
+</div>
+
+          <div class="post-tags">
+              <a href="/blog/tags/FPGA/" rel="tag"># FPGA</a>
+              <a href="/blog/tags/Verilog/" rel="tag"># Verilog</a>
+              <a href="/blog/tags/PWM/" rel="tag"># PWM</a>
+          </div>
+
+        
+  <div class="social-like a2a_kit a2a_kit_size_32 a2a_default_style">
+    <a class="a2a_dd" target="_blank" rel="noopener" href="https://www.addtoany.com/share"></a>
+      <a class="a2a_button_wechat"></a>
+      <a class="a2a_button_qq"></a>
+      <a class="a2a_button_email"></a>
+  </div>
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/blog/2026/11/30/Antigravity%E6%B1%89%E5%8C%96%E6%95%99%E7%A8%8B/" rel="prev" title="Antigravity 汉化教程：绕开乱码坑，一次搞定中文界面">
+                  <i class="fa fa-angle-left"></i> Antigravity 汉化教程：绕开乱码坑，一次搞定中文界面
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+    <div class="comments" id="lv-container"><livere-comment client-id="40lnKm6Xa5yIFUTiwlwy"></livere-comment></div>
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">张欢</span>
+  </div>
+<div class="wordcount">
+  <span class="post-meta-item">
+    <span class="post-meta-item-icon">
+      <i class="fa fa-chart-line"></i>
+    </span>
+      <span>站点总字数：</span>
+    <span title="站点总字数">18k</span>
+  </span>
+  <span class="post-meta-item">
+    <span class="post-meta-item-icon">
+      <i class="fa fa-coffee"></i>
+    </span>
+      <span>站点阅读时长 &asymp;</span>
+    <span title="站点阅读时长">16 分钟</span>
+  </span>
+</div>
+<div class="busuanzi-count">
+    <span class="post-meta-item" id="busuanzi_container_site_uv">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-user"></i>
+      </span>
+      <span class="post-meta-item-text">本站访问数：</span>
+      <span class="site-uv" title="本站访问数">
+        <span id="busuanzi_value_site_uv"></span>
+      </span>
+    </span>
+    <span class="post-meta-item" id="busuanzi_container_site_pv">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-eye"></i>
+      </span>
+      <span class="post-meta-item-text">本站总访问量：</span>
+      <span class="site-pv" title="本站总访问量">
+        <span id="busuanzi_value_site_pv"></span>
+      </span>
+    </span>
+</div>
+
+<!--
+  <div class="powered-by">由 <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/" rel="noopener" target="_blank">NexT.Gemini</a> 强力驱动
+  </div>
+-->
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="back-to-top" role="button" aria-label="返回顶部">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+  <div class="reading-progress-bar"></div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+<script type="module" src="https://www.livere.org/livere-widget.js"></script>
+</body>
+</html>
